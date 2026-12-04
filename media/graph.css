@@ -59,7 +59,6 @@ html, body {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
   height: 22px;
   padding-right: 6px;
   cursor: pointer;
@@ -112,46 +111,67 @@ html, body {
 
 .gv-rowcopy svg { display: block; }
 
-.gv-subject {
+.gv-msg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gv-subject {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 12px;
 }
 
-.gv-row.active .gv-subject {
-  color: inherit;
+.gv-row.newest .gv-subject {
+  font-weight: 700;
+  color: var(--vscode-sideBar-foreground, var(--vscode-foreground, #e8e8e8));
 }
 
 .gv-refs {
-  flex: none;
+  flex: 0 0 auto;
   display: flex;
   gap: 4px;
-  max-width: 45%;
   overflow: hidden;
 }
 
 .gv-ref {
   flex: none;
-  font-size: 9.5px;
-  line-height: 15px;
-  padding: 0 6px;
-  border-radius: 7.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  padding: 0 7px 0 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 16px;
   white-space: nowrap;
-  max-width: 120px;
+  max-width: 118px;
+}
+
+.gv-ref svg {
+  display: block;
+  flex: none;
+}
+
+.gv-ref span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .gv-ref.head {
-  background: rgba(53, 116, 240, 0.24);
-  color: var(--vscode-textLink-foreground, #6ba6ff);
+  background: rgba(77, 141, 245, 0.22);
+  color: var(--vscode-textLink-foreground, #86b6ff);
 }
 
 .gv-ref.remote {
-  background: var(--vscode-badge-background, rgba(128, 128, 128, 0.22));
-  color: var(--vscode-badge-foreground, #d6d8db);
+  background: rgba(170, 130, 232, 0.2);
+  color: #c3abf0;
 }
 
 .gv-ref.tag {
@@ -160,12 +180,12 @@ html, body {
 }
 
 .gv-author {
-  flex: none;
-  font-size: 10.5px;
-  color: var(--vscode-descriptionForeground, #8b8f96);
-  max-width: 40%;
+  flex: 0 999 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground, #8b8f96);
 }
 
 .gv-row.active .gv-author {

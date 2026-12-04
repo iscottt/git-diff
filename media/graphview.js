@@ -17,12 +17,32 @@
     '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
     'stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.6l3.1 3.1 6.5-6.6"/></svg>';
   var PALETTE = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
+  // 徽标小图标：分支 / 远程 / 标签
+  var ICON_BRANCH =
+    '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><circle cx="3.2" cy="2.6" r="1.4"/><circle cx="3.2" cy="9.4" r="1.4"/>' +
+    '<circle cx="8.8" cy="4.6" r="1.4"/><path d="M3.2 4v4"/><path d="M8.8 6c0 1.9-1.5 3.4-3.4 3.4H3.2"/></svg>';
+  var ICON_CLOUD =
+    '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" ' +
+    'stroke-linejoin="round"><path d="M3.7 8.8h5a2 2 0 0 0 .3-4 2.9 2.9 0 0 0-5.5-.7 2 2 0 0 0 .2 4.7z"/></svg>';
+  var ICON_TAG =
+    '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" ' +
+    'stroke-linejoin="round"><path d="M2.2 2.6h3.3L9.8 6.9 7 9.7 2.2 4.9z"/><circle cx="4" cy="4.4" r=".75" ' +
+    'fill="currentColor" stroke="none"/></svg>';
+  var REF_ICON = { head: ICON_BRANCH, remote: ICON_CLOUD, tag: ICON_TAG };
+
 
   var els = {};
   var state = { commits: [], layout: null, head: '', repo: '', active: null };
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
   }
 
   function shortSha(sha) {
@@ -81,7 +101,8 @@
     els.wrap.hidden = false;
 
     var gap = laneGap(state.layout.laneCount);
-    var graphW = Math.max(14, state.layout.laneCount * gap + 2);
+    var lastX = (state.layout.laneCount - 1) * gap + gap / 2 + 1;
+    var graphW = Math.max(14, Math.round(lastX + 6));
     var totalH = state.commits.length * ROW_H;
 
     state.commits.forEach(function (c, i) {
@@ -90,6 +111,9 @@
       row.dataset.sha = c.hash;
       row.style.paddingLeft = graphW + 'px';
       row.title = shortSha(c.hash) + ' · ' + c.author + ' · ' + c.date;
+
+      var msg = document.createElement('span');
+      msg.className = 'gv-msg';
 
       var subject = document.createElement('span');
       subject.className = 'gv-subject';
@@ -100,7 +124,7 @@
       (c.refs || []).forEach(function (r) {
         var b = document.createElement('span');
         b.className = 'gv-ref ' + r.kind;
-        b.textContent = r.name;
+        b.innerHTML = (REF_ICON[r.kind] || '') + '<span>' + escapeHtml(r.name) + '</span>';
         refs.appendChild(b);
       });
 
@@ -126,9 +150,11 @@
         }, 1200);
       });
 
-      row.appendChild(subject);
-      row.appendChild(refs);
-      row.appendChild(author);
+      msg.appendChild(subject);
+      if ((c.refs || []).length) msg.appendChild(refs);
+      msg.appendChild(author);
+
+      row.appendChild(msg);
       row.appendChild(copy);
 
       row.addEventListener('click', function () {
@@ -174,19 +200,34 @@
       p.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + (y1 + mid) + ', ' + x2 + ' ' + (y2 - mid) + ', ' + x2 + ' ' + y2);
       p.setAttribute('fill', 'none');
       p.setAttribute('stroke', laneColor(e.laneTo));
-      p.setAttribute('stroke-width', '1.4');
+      p.setAttribute('stroke-width', '1.6');
       p.setAttribute('stroke-linecap', 'round');
       svg.appendChild(p);
     });
 
+    var mergeByHash = {};
+    state.commits.forEach(function (c) {
+      mergeByHash[c.hash] = (c.parents || []).length > 1;
+    });
+
     state.layout.rows.forEach(function (r, i) {
       var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      var cy = String(i * ROW_H + ROW_H / 2);
       circle.setAttribute('cx', String(xOf(r.lane)));
-      circle.setAttribute('cy', String(i * ROW_H + ROW_H / 2));
-      circle.setAttribute('r', '3.4');
-      circle.setAttribute('fill', laneColor(r.lane));
-      circle.setAttribute('stroke', 'var(--vscode-sideBar-background, #1f1f1f)');
-      circle.setAttribute('stroke-width', '1.4');
+      circle.setAttribute('cy', cy);
+      if (mergeByHash[r.hash]) {
+        // 合并提交：空心圆环
+        circle.setAttribute('r', '4');
+        circle.setAttribute('fill', 'var(--vscode-sideBar-background, #1f1f1f)');
+        circle.setAttribute('stroke', laneColor(r.lane));
+        circle.setAttribute('stroke-width', '2');
+      } else {
+        // 普通提交：实心点
+        circle.setAttribute('r', '3.2');
+        circle.setAttribute('fill', laneColor(r.lane));
+        circle.setAttribute('stroke', 'var(--vscode-sideBar-background, #1f1f1f)');
+        circle.setAttribute('stroke-width', '1');
+      }
       svg.appendChild(circle);
     });
   }
