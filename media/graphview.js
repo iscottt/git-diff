@@ -45,6 +45,24 @@
     return document.getElementById(id);
   }
 
+  // 行悬停提示：webview 画不到侧边栏外，交给系统原生 tooltip（会浮出面板）
+  function tipText(c) {
+    var lines = [c.subject, '', '作者  ' + c.author + '      时间  ' + c.date];
+    var heads = [];
+    var remotes = [];
+    var tags = [];
+    (c.refs || []).forEach(function (r) {
+      if (r.kind === 'head') heads.push(r.name);
+      else if (r.kind === 'remote') remotes.push(r.name);
+      else tags.push(r.name);
+    });
+    if (heads.length) lines.push('分支  ' + heads.join(', '));
+    if (remotes.length) lines.push('远程  ' + remotes.join(', '));
+    if (tags.length) lines.push('标签  ' + tags.join(', '));
+    lines.push('提交  ' + shortSha(c.hash));
+    return lines.join('\n');
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -70,12 +88,6 @@
     els.edges = $('gvEdges');
     els.rows = $('gvRows');
     els.empty = $('gvEmpty');
-    els.card = document.createElement('div');
-    els.card.className = 'gv-card';
-    document.body.appendChild(els.card);
-
-    var scroller = document.querySelector('.gv-scroll');
-    if (scroller) scroller.addEventListener('scroll', hideCard, { passive: true });
 
     window.addEventListener('message', function (ev) {
       onMessage(ev.data);
@@ -120,6 +132,7 @@
     state.commits.forEach(function (c, i) {
       var row = document.createElement('div');
       row.className = 'gv-row' + (c.hash === state.active ? ' active' : '') + (i === 0 ? ' newest' : '');
+      row.title = tipText(c);
       row.dataset.sha = c.hash;
       row.style.paddingLeft = graphW + 'px';
 
@@ -168,17 +181,6 @@
       row.appendChild(msg);
       row.appendChild(copy);
 
-      row.addEventListener('mouseenter', function () {
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(function () {
-          showCard(row, c);
-        }, 220);
-      });
-      row.addEventListener('mouseleave', function () {
-        clearTimeout(hoverTimer);
-        hideCard();
-      });
-
       row.addEventListener('click', function () {
         state.active = c.hash;
         markActive();
@@ -189,65 +191,6 @@
     });
 
     drawGraph(gap, graphW, totalH);
-  }
-
-  var hoverTimer = 0;
-
-  function hideCard() {
-    clearTimeout(hoverTimer);
-    if (els.card) els.card.classList.remove('on');
-  }
-
-  function refPill(r) {
-    var b = document.createElement('span');
-    b.className = 'gv-ref ' + r.kind;
-    b.innerHTML = (REF_ICON[r.kind] || '') + '<span>' + escapeHtml(r.name) + '</span>';
-    return b;
-  }
-
-  function showCard(row, c) {
-    var card = els.card;
-    if (!card) return;
-
-    card.innerHTML = '';
-
-    var head = document.createElement('div');
-    head.className = 'gv-card-head';
-    head.innerHTML =
-      ICON_PERSON + '<b>' + escapeHtml(c.author) + '</b>' + ICON_CLOCK + '<span>' + escapeHtml(c.date) + '</span>';
-    card.appendChild(head);
-
-    var subj = document.createElement('div');
-    subj.className = 'gv-card-subject';
-    subj.textContent = c.subject;
-    card.appendChild(subj);
-
-    if ((c.refs || []).length) {
-      var refs = document.createElement('div');
-      refs.className = 'gv-card-refs';
-      c.refs.forEach(function (r) {
-        refs.appendChild(refPill(r));
-      });
-      card.appendChild(refs);
-    }
-
-    var sha = document.createElement('div');
-    sha.className = 'gv-card-sha';
-    sha.innerHTML = ICON_COPY + '<span>' + escapeHtml(shortSha(c.hash)) + '</span>';
-    card.appendChild(sha);
-
-    card.style.width = '';
-    card.classList.add('on');
-
-    // 先显示再量尺寸，超宽/超底边时收一下
-    var maxW = window.innerWidth - 12;
-    if (card.offsetWidth > maxW) card.style.width = maxW + 'px';
-
-    var rect = row.getBoundingClientRect();
-    var h = card.offsetHeight;
-    var top = rect.bottom + 4;
-    if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 4);
-    card.style.top = top + 'px';
   }
 
   function markActive() {
