@@ -29,10 +29,6 @@ function buildGraphHtml(webview, extensionUri) {
 </head>
 <body>
 <div class="gv">
-  <div class="gv-head">
-    <button class="gv-copy" id="gvCopy" type="button" disabled title="复制选中提交的短 ID">复制 ID</button>
-    <span class="gv-count" id="gvCount"></span>
-  </div>
   <div class="gv-scroll">
     <div class="gv-empty" id="gvEmpty">正在读取提交图…</div>
     <div class="gv-wrap" id="gvWrap" hidden>

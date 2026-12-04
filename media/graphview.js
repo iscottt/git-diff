@@ -31,18 +31,10 @@
   }
 
   function boot() {
-    els.copy = $('gvCopy');
-    els.count = $('gvCount');
     els.wrap = $('gvWrap');
     els.edges = $('gvEdges');
     els.rows = $('gvRows');
     els.empty = $('gvEmpty');
-
-    els.copy.addEventListener('click', function () {
-      var sha = state.active || state.head || (state.commits[0] && state.commits[0].hash) || '';
-      if (!sha) return;
-      vscodeApi.postMessage({ type: 'copy', text: shortSha(sha) });
-    });
 
     window.addEventListener('message', function (ev) {
       onMessage(ev.data);
@@ -61,16 +53,6 @@
       render();
       return;
     }
-    if (msg.type === 'copied') {
-      els.copy.classList.add('copied');
-      els.copy.textContent = '已复制';
-      clearTimeout(els.copy._t);
-      els.copy._t = setTimeout(function () {
-        els.copy.classList.remove('copied');
-        els.copy.textContent = '复制 ID';
-      }, 1200);
-      return;
-    }
     if (msg.type === 'error') {
       els.empty.hidden = false;
       els.empty.textContent = msg.message || '读取提交图失败';
@@ -78,10 +60,6 @@
   }
 
   function render() {
-    els.count.textContent = state.head ? state.head + ' · ' + state.commits.length : String(state.commits.length);
-    els.copy.disabled = !state.commits.length;
-    var activeSha = state.active || state.head || (state.commits[0] && state.commits[0].hash) || '';
-    els.copy.title = activeSha ? '复制提交 ID：' + shortSha(activeSha) : '复制提交的短 ID';
 
     els.rows.innerHTML = '';
     if (!state.commits.length) {
@@ -101,7 +79,7 @@
       var row = document.createElement('div');
       row.className = 'gv-row' + (c.hash === state.active ? ' active' : '') + (i === 0 ? ' newest' : '');
       row.dataset.sha = c.hash;
-      row.style.paddingLeft = graphW + 9 + 'px';
+      row.style.paddingLeft = graphW + 'px';
       row.title = shortSha(c.hash) + ' · ' + c.author + ' · ' + c.date;
 
       var subject = document.createElement('span');
@@ -121,14 +99,31 @@
       author.className = 'gv-author';
       author.textContent = c.author;
 
+      var copy = document.createElement('button');
+      copy.className = 'gv-rowcopy';
+      copy.type = 'button';
+      copy.textContent = '复制 ID';
+      copy.title = '复制提交 ID：' + shortSha(c.hash);
+      copy.addEventListener('click', function (ev) {
+        ev.stopPropagation(); // 不要连带打开双栏面板
+        vscodeApi.postMessage({ type: 'copy', text: shortSha(c.hash) });
+        copy.classList.add('copied');
+        copy.textContent = '已复制';
+        clearTimeout(copy._t);
+        copy._t = setTimeout(function () {
+          copy.classList.remove('copied');
+          copy.textContent = '复制 ID';
+        }, 1200);
+      });
+
       row.appendChild(subject);
       row.appendChild(refs);
       row.appendChild(author);
+      row.appendChild(copy);
 
       row.addEventListener('click', function () {
         state.active = c.hash;
         markActive();
-        els.copy.title = '复制提交 ID：' + shortSha(c.hash);
         vscodeApi.postMessage({ type: 'open', sha: c.hash });
       });
 
