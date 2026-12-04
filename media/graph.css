@@ -80,32 +80,30 @@ html, body {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background: transparent;
-  color: inherit;
+  /* 底色 + 叠一层主题色，保证任何主题下都是不透明背板 */
+  background-color: var(--vscode-sideBar-background, #1f1f1f);
+  --cf-ov: var(--vscode-toolbar-hoverBackground, rgba(160, 160, 160, 0.3));
+  background-image: linear-gradient(var(--cf-ov), var(--cf-ov));
+  box-shadow: 0 0 0 1px var(--vscode-widget-border, rgba(140, 140, 140, 0.35));
+  color: var(--vscode-sideBar-foreground, var(--vscode-foreground, #d7d9dc));
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  z-index: 3;
+  z-index: 5;
 }
 
 .gv-row:hover .gv-rowcopy,
 .gv-rowcopy.done {
-  opacity: 0.75;
+  opacity: 1;
   pointer-events: auto;
 }
 
-/* 用行自身的底色当背板，图标压住作者名的尾巴也不会糊 */
-.gv-row:hover .gv-rowcopy {
-  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.18));
-}
-
 .gv-rowcopy:hover {
-  opacity: 1;
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.35));
+  --cf-ov: var(--vscode-list-hoverBackground, rgba(210, 210, 210, 0.28));
+  color: var(--vscode-list-activeSelectionForeground, #ffffff);
 }
 
 .gv-rowcopy.done {
-  opacity: 1;
   color: var(--vscode-charts-green, #89d185);
 }
 

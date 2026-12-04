@@ -2,7 +2,7 @@
   "name": "git-split-diff",
   "displayName": "Git Split Diff",
   "description": "JetBrains 风格的双栏提交对比：SCM 侧边栏里的提交图 + 带连接带的并排 diff",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "publisher": "rosydawn",
   "license": "MIT",
   "engines": {
