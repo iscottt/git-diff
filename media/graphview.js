@@ -29,6 +29,12 @@
     '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" ' +
     'stroke-linejoin="round"><path d="M2.2 2.6h3.3L9.8 6.9 7 9.7 2.2 4.9z"/><circle cx="4" cy="4.4" r=".75" ' +
     'fill="currentColor" stroke="none"/></svg>';
+  var ICON_PERSON =
+    '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1" ' +
+    'stroke-linecap="round"><circle cx="6" cy="4" r="2.1"/><path d="M2.2 10.2c0-2 1.7-3.4 3.8-3.4s3.8 1.4 3.8 3.4"/></svg>';
+  var ICON_CLOCK =
+    '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1" ' +
+    'stroke-linecap="round"><circle cx="6" cy="6" r="4.2"/><path d="M6 3.6V6l1.9 1.1"/></svg>';
   var REF_ICON = { head: ICON_BRANCH, remote: ICON_CLOUD, tag: ICON_TAG };
 
 
@@ -64,6 +70,12 @@
     els.edges = $('gvEdges');
     els.rows = $('gvRows');
     els.empty = $('gvEmpty');
+    els.card = document.createElement('div');
+    els.card.className = 'gv-card';
+    document.body.appendChild(els.card);
+
+    var scroller = document.querySelector('.gv-scroll');
+    if (scroller) scroller.addEventListener('scroll', hideCard, { passive: true });
 
     window.addEventListener('message', function (ev) {
       onMessage(ev.data);
@@ -110,7 +122,6 @@
       row.className = 'gv-row' + (c.hash === state.active ? ' active' : '') + (i === 0 ? ' newest' : '');
       row.dataset.sha = c.hash;
       row.style.paddingLeft = graphW + 'px';
-      row.title = shortSha(c.hash) + ' · ' + c.author + ' · ' + c.date;
 
       var msg = document.createElement('span');
       msg.className = 'gv-msg';
@@ -157,6 +168,17 @@
       row.appendChild(msg);
       row.appendChild(copy);
 
+      row.addEventListener('mouseenter', function () {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () {
+          showCard(row, c);
+        }, 220);
+      });
+      row.addEventListener('mouseleave', function () {
+        clearTimeout(hoverTimer);
+        hideCard();
+      });
+
       row.addEventListener('click', function () {
         state.active = c.hash;
         markActive();
@@ -167,6 +189,66 @@
     });
 
     drawGraph(gap, graphW, totalH);
+  }
+
+  var hoverTimer = 0;
+
+  function hideCard() {
+    clearTimeout(hoverTimer);
+    if (els.card) els.card.classList.remove('on');
+  }
+
+  function refPill(r) {
+    var b = document.createElement('span');
+    b.className = 'gv-ref ' + r.kind;
+    b.innerHTML = (REF_ICON[r.kind] || '') + '<span>' + escapeHtml(r.name) + '</span>';
+    return b;
+  }
+
+  function showCard(row, c) {
+    var card = els.card;
+    if (!card) return;
+
+    card.innerHTML = '';
+
+    var head = document.createElement('div');
+    head.className = 'gv-card-head';
+    head.innerHTML =
+      ICON_PERSON + '<b>' + escapeHtml(c.author) + '</b>' + ICON_CLOCK + '<span>' + escapeHtml(c.date) + '</span>';
+    card.appendChild(head);
+
+    var subj = document.createElement('div');
+    subj.className = 'gv-card-subject';
+    subj.textContent = c.subject;
+    card.appendChild(subj);
+
+    if ((c.refs || []).length) {
+      var refs = document.createElement('div');
+      refs.className = 'gv-card-refs';
+      c.refs.forEach(function (r) {
+        refs.appendChild(refPill(r));
+      });
+      card.appendChild(refs);
+    }
+
+    var sha = document.createElement('div');
+    sha.className = 'gv-card-sha';
+    sha.innerHTML = ICON_COPY + '<span>' + escapeHtml(shortSha(c.hash)) + '</span>';
+    card.appendChild(sha);
+
+    card.style.left = '6px';
+    card.style.width = '';
+    card.classList.add('on');
+
+    // 先显示再量尺寸，超宽/超底边时收一下
+    var maxW = window.innerWidth - 12;
+    if (card.offsetWidth > maxW) card.style.width = maxW + 'px';
+
+    var rect = row.getBoundingClientRect();
+    var h = card.offsetHeight;
+    var top = rect.bottom + 4;
+    if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 4);
+    card.style.top = top + 'px';
   }
 
   function markActive() {
