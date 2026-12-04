@@ -1,0 +1,78 @@
+{
+  "name": "git-split-diff",
+  "displayName": "Git Split Diff",
+  "description": "JetBrains 风格的双栏提交对比：SCM 侧边栏里的提交图 + 带连接带的并排 diff",
+  "version": "0.2.3",
+  "publisher": "rosydawn",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Visualization"
+  ],
+  "keywords": [
+    "git",
+    "diff",
+    "graph",
+    "side by side",
+    "commit",
+    "history",
+    "对比",
+    "提交图"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "views": {
+      "scm": [
+        {
+          "id": "gitSplitDiff.graph",
+          "name": "Git Diff",
+          "type": "webview",
+          "icon": "media/graph.svg",
+          "contextualTitle": "Git Diff 提交图"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "gitSplitDiff.open",
+        "title": "打开双栏提交对比",
+        "category": "Git Split Diff"
+      },
+      {
+        "command": "gitSplitDiff.openWithCommit",
+        "title": "用此提交打开对比",
+        "category": "Git Split Diff"
+      },
+      {
+        "command": "gitSplitDiff.refreshGraph",
+        "title": "刷新提交图",
+        "category": "Git Split Diff",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "gitSplitDiff.open"
+        },
+        {
+          "command": "gitSplitDiff.refreshGraph"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "gitSplitDiff.refreshGraph",
+          "when": "view == gitSplitDiff.graph",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/diff.test.js && node test/highlight.test.js && node test/git.test.js && node test/graph.test.js"
+  }
+}

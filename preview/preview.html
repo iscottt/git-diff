@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>预览 · Git Split Diff</title>
+<link rel="stylesheet" href="../media/style.css" />
+<style>
+  /* 预览时模拟 VS Code Dark Modern + JetBrains 的底色 */
+  :root {
+    --vscode-editor-background: #1e1f22;
+    --vscode-editor-foreground: #bcbec4;
+    --vscode-sideBar-background: #191a1c;
+    --vscode-panel-border: #2b2d30;
+    --vscode-list-hoverBackground: #2a2d2e;
+    --vscode-list-activeSelectionBackground: #2e436e;
+    --vscode-list-activeSelectionForeground: #ffffff;
+    --vscode-focusBorder: #3574f0;
+    --vscode-descriptionForeground: #868a91;
+    --vscode-input-background: #2b2d30;
+    --vscode-input-foreground: #bcbec4;
+    --vscode-badge-background: #2b2d30;
+    --vscode-editor-font-family: 'OpenMono', 'SF Mono', Menlo, monospace;
+    --vscode-font-family: -apple-system, 'PingFang SC', sans-serif;
+    --vscode-editorLineNumber-foreground: #5a5d63;
+    --vscode-scrollbarSlider-background: rgba(121,121,121,.4);
+  }
+</style>
+</head>
+<body class="vscode-dark">
+<div class="app">
+  <aside class="pane files">
+    <header class="pane-head">
+      <span class="pane-title">改动文件</span>
+      <span class="pane-count" id="fileCount"></span>
+    </header>
+    <div class="file-list" id="fileList"></div>
+  </aside>
+
+  <main class="pane diff">
+    <header class="diff-head">
+      <div class="diff-title">
+        <span class="file-path" id="fileName">选择一个文件查看差异</span>
+        <span class="diff-stat" id="diffStat"></span>
+      </div>
+      <div class="diff-right">
+        <div class="diff-meta" id="commitMeta"></div>
+        <button class="copy-btn" id="copyBtn" type="button" disabled title="复制本次提交的短 ID">复制 ID</button>
+      </div>
+    </header>
+    <div class="diff-body" id="diffBody">
+      <div class="placeholder" id="placeholder">
+        <div class="ph-title">Git Split Diff</div>
+        <div class="ph-desc">左侧选择提交 → 中间选择文件 → 这里是双栏对比</div>
+      </div>
+      <div class="cols-head" id="colsHead" hidden>
+        <div class="col-label" id="labelLeft"></div>
+        <div class="col-label" id="labelRight"></div>
+      </div>
+      <div class="scroll" id="scroll" hidden>
+        <div class="inner" id="inner">
+          <svg class="ribbons" id="ribbons" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="rows" id="rows"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../media/diff.js"></script>
+<script src="../media/highlight.js"></script>
+<script src="../media/main.js"></script>
+<script>
+  /* 造一份贴近真实业务的 diff：既有修改块（蓝）也有新增块（绿） */
+  const A = [
+    "import { ref, computed } from 'vue';",
+    "import { useRouter } from 'vue-router';",
+    "import { getPromotionConfig, trackView } from '@/api/promotion';",
+    '',
+    'export function usePromotionPage() {',
+    '  const router = useRouter();',
+    '  const configStep = ref(0);',
+    '  const configInfo = ref({});',
+    '',
+    '  const query = {',
+    "    id: `${encodeURIComponent(currentConfigId.value)}`,",
+    "    mdCode: mdCode.value ? `&mdCode=${encodeURIComponent(mdCode.value)}` : '',",
+    '  };',
+    '',
+    '  function onLoad() {',
+    '    if (isAlreadyRoute()) return;',
+    "    uni.redirectTo({ url: `/pages/promotion/landing?${query}` });",
+    '  }',
+    '',
+    '  const onGetPhoneNumber = async (e) => {',
+    '    const { errMsg, code } = e.detail || {};',
+    "    if (!errMsg || errMsg.indexOf(':ok') === -1) {",
+    "      uni.showToast({ title: '需要先授权手机号！', icon: 'none' });",
+    '      return;',
+    '    }',
+    '    try {',
+    '      phoneCode.value = code;',
+    '      if (props.switchAfterAuth) hasAuth.value = true;',
+    "      emit('success', code);",
+    '    } catch (err) {',
+    '      hasAuth.value = false;',
+    "      console.error('绑定手机号失败:', err);",
+    '    }',
+    '  };',
+    '',
+    '  return { onLoad, onGetPhoneNumber, configStep };',
+    '}'
+  ];
+
+  const right = A.slice();
+  // 修改块：多行被改写
+  right.splice(10, 2,
+    "    id: `${encodeURIComponent(currentConfigId.value || '')}`,",
+    "    mdCode: mdCode.value ? `&mdCode=${encodeURIComponent(mdCode.value)}` : '',"
+  );
+  // 一条 1 改 3 的修改块：用来验证连接带的 S 形过渡
+  right.splice(1, 1,
+    "import { ref, computed, watch } from 'vue';",
+    "import { useRouter, useRoute } from 'vue-router';",
+    "import { getPromotionConfig, trackView, report } from '@/api/promotion';"
+  );
+
+  // 新增块：6 行
+  right.splice(right.indexOf('  const onGetPhoneNumber = async (e) => {'), 0,
+    '  /** 下一个节点：小程序端无落地页时直接跳过 */',
+    '  const nextPage = async () => {',
+    '    let stepOffset = 1;',
+    '    const nextConfig = newPromotionStore.allConfig[configStep.value + stepOffset];',
+    '    return nextConfig;',
+    '  };',
+    ''
+  );
+
+  const left = A.join('\n');
+  const rightText = right.join('\n');
+
+  const commits = [
+    { hash: '51f0b09a3c1e4d2b8f7a6e5d4c3b2a1908f7e6d5', author: 'rosydawn', date: '2026-12-04 10:12', subject: 'feat(promotion): 增加 nextPage 节点跳转与 mdCode 兜底' },
+    { hash: '6f36312c9b8a7d6e5f4c3b2a1908f7e6d5c4b3a2', author: 'rosydawn', date: '2026-12-03 18:40', subject: 'refactor: 抽离手机号授权组件' },
+    { hash: 'a1b2c3d4e5f60718293a4b5c6d7e8f901a2b3c4d', author: 'lin.zhenyu', date: '2026-12-03 15:22', subject: 'fix(订单): 退款金额精度丢失' },
+    { hash: '9f8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7c6', author: 'chen.mo', date: '2026-12-03 11:05', subject: 'chore: 升级依赖并清理未使用组件' },
+    { hash: '3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d', author: 'rosydawn', date: '2026-12-02 20:31', subject: 'feat(推广): 落地页渠道埋点' }
+  ];
+
+  const files = [
+    { path: 'src/hooks/usePromotionPage.js', oldPath: null, status: 'M', adds: 6, dels: 1 },
+    { path: 'src/components/AuthButton.vue', oldPath: null, status: 'M', adds: 8, dels: 1 },
+    { path: 'src/api/promotion.ts', oldPath: null, status: 'M', adds: 3, dels: 2 },
+    { path: 'src/utils/request.ts', oldPath: null, status: 'R', adds: 2, dels: 2 },
+    { path: 'src/assets/logo.png', oldPath: null, status: 'M', adds: null, dels: null }
+  ];
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.__splitDiffPreview({ type: 'init', repo: 'promo-cashier', branch: 'feature/promo-next', commits });
+    window.__splitDiffPreview({ type: 'files', sha: commits[0].hash, files });
+    window.__splitDiffPreview({ type: 'content', sha: commits[0].hash, path: files[0].path, left, right: rightText });
+
+    // 调试用：?scroll=N 渲染后滚到指定位置，方便检查连接线是否跟着内容走
+    var q = new URLSearchParams(location.search);
+    if (q.get('scroll')) {
+      setTimeout(function () {
+        document.getElementById('scroll').scrollTop = Number(q.get('scroll'));
+      }, 220);
+    }
+  });
+</script>
+</body>
+</html>
