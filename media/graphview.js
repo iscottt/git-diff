@@ -236,7 +236,6 @@
     sha.innerHTML = ICON_COPY + '<span>' + escapeHtml(shortSha(c.hash)) + '</span>';
     card.appendChild(sha);
 
-    card.style.left = '6px';
     card.style.width = '';
     card.classList.add('on');
 

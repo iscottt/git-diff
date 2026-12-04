@@ -201,6 +201,7 @@ html, body {
 .gv-card {
   position: fixed;
   z-index: 40;
+  right: 6px;
   max-width: 300px;
   padding: 8px 10px;
   border-radius: 4px;
