@@ -21,9 +21,10 @@
     return (sha || '').slice(0, 7);
   }
 
+  // 泳道整体压进 ~40px：泳道多时间距自动收窄，少时放宽
   function laneGap(laneCount) {
-    var cap = 64;
-    return Math.max(7, Math.min(14, Math.floor(cap / Math.max(1, laneCount))));
+    var cap = 40;
+    return Math.max(5, Math.min(10, Math.floor(cap / Math.max(1, laneCount))));
   }
 
   function laneColor(lane) {
@@ -72,7 +73,7 @@
     els.wrap.hidden = false;
 
     var gap = laneGap(state.layout.laneCount);
-    var graphW = Math.max(16, state.layout.laneCount * gap + 4);
+    var graphW = Math.max(14, state.layout.laneCount * gap + 2);
     var totalH = state.commits.length * ROW_H;
 
     state.commits.forEach(function (c, i) {
