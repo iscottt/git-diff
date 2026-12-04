@@ -89,6 +89,25 @@ const html = `<!DOCTYPE html>
 <link rel="stylesheet" href="../media/graph.css" />
 <style>
   html, body { background: #1b1c1e; }
+  :root {
+    /* 预览时模拟 VS Code Dark Modern 的主题变量 */
+    --vscode-editor-background: #1f1f1f;
+    --vscode-editor-foreground: #cccccc;
+    --vscode-sideBar-background: #181818;
+    --vscode-panel-border: #2b2b2b;
+    --vscode-list-hoverBackground: #2a2d2e;
+    --vscode-list-activeSelectionBackground: #2e436e;
+    --vscode-list-activeSelectionForeground: #ffffff;
+    --vscode-descriptionForeground: #9d9d9d;
+    --vscode-badge-background: #616161;
+    --vscode-badge-foreground: #f8f8f8;
+    --vscode-textLink-foreground: #4daafc;
+    --vscode-toolbar-hoverBackground: rgba(90, 93, 94, 0.31);
+    --vscode-charts-green: #89d185;
+    --vscode-focusBorder: #0078d4;
+    --vscode-editor-font-family: 'OpenMono', ui-monospace, monospace;
+    --vscode-font-family: -apple-system, 'PingFang SC', sans-serif;
+  }
   .stage { width: 360px; height: 760px; background: var(--vscode-sideBar-background, #1f1f1f); display: flex; }
   .stage .gv { flex: 1; }
 </style>

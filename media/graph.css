@@ -55,6 +55,7 @@ html, body {
 }
 
 .gv-row {
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
@@ -66,50 +67,50 @@ html, body {
   overflow: hidden;
 }
 
-/* 每条提交末尾的复制按钮：平时淡一点，悬停/选中变清楚 */
+/* 悬停在行右侧的图标按钮：绝对定位，不占任何布局宽度 */
 .gv-rowcopy {
-  flex: none;
-  height: 16px;
-  padding: 0 5px;
-  margin-left: 2px;
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
   border-radius: 4px;
-  border: 1px solid transparent;
   background: transparent;
-  color: var(--vscode-descriptionForeground, #8b8f96);
-  font-size: 9.5px;
-  font-family: inherit;
-  line-height: 1;
+  color: inherit;
   cursor: pointer;
-  opacity: 0;            /* 默认不显示，悬停到这一行才出现 */
+  opacity: 0;
   pointer-events: none;
+  z-index: 3;
 }
 
 .gv-row:hover .gv-rowcopy,
-.gv-row.active .gv-rowcopy {
-  opacity: 0.9;
+.gv-rowcopy.done {
+  opacity: 0.75;
   pointer-events: auto;
+}
+
+/* 用行自身的底色当背板，图标压住作者名的尾巴也不会糊 */
+.gv-row:hover .gv-rowcopy {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.18));
 }
 
 .gv-rowcopy:hover {
-  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.3));
-  color: inherit;
-}
-
-.gv-rowcopy.copied {
   opacity: 1;
-  pointer-events: auto;
-  color: var(--vscode-focusBorder, #3574f0);
-  border-color: var(--vscode-focusBorder, #3574f0);
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.35));
 }
 
-.gv-row:hover {
-  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+.gv-rowcopy.done {
+  opacity: 1;
+  color: var(--vscode-charts-green, #89d185);
 }
 
-.gv-row.active {
-  background: var(--vscode-list-activeSelectionBackground, #2e436e);
-  color: var(--vscode-list-activeSelectionForeground, #fff);
-}
+.gv-rowcopy svg { display: block; }
 
 .gv-subject {
   flex: 1 1 auto;

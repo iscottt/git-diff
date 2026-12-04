@@ -8,6 +8,14 @@
       : { postMessage: function () {}, getState: function () {}, setState: function () {} };
 
   var ROW_H = 22;
+  // 复制 / 已复制 图标（12px 线性图标）
+  var ICON_COPY =
+    '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><rect x="5.6" y="5.6" width="7.6" height="7.6" rx="1.6"/>' +
+    '<path d="M10.4 3.4V3.2a1.2 1.2 0 0 0-1.2-1.2H3.2A1.2 1.2 0 0 0 2 3.2v6a1.2 1.2 0 0 0 1.2 1.2h.2"/></svg>';
+  var ICON_DONE =
+    '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.6l3.1 3.1 6.5-6.6"/></svg>';
   var PALETTE = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
 
   var els = {};
@@ -103,17 +111,18 @@
       var copy = document.createElement('button');
       copy.className = 'gv-rowcopy';
       copy.type = 'button';
-      copy.textContent = '复制 ID';
       copy.title = '复制提交 ID：' + shortSha(c.hash);
+      copy.setAttribute('aria-label', '复制提交 ID');
+      copy.innerHTML = ICON_COPY;
       copy.addEventListener('click', function (ev) {
         ev.stopPropagation(); // 不要连带打开双栏面板
         vscodeApi.postMessage({ type: 'copy', text: shortSha(c.hash) });
-        copy.classList.add('copied');
-        copy.textContent = '已复制';
+        copy.innerHTML = ICON_DONE;
+        copy.classList.add('done');
         clearTimeout(copy._t);
         copy._t = setTimeout(function () {
-          copy.classList.remove('copied');
-          copy.textContent = '复制 ID';
+          copy.innerHTML = ICON_COPY;
+          copy.classList.remove('done');
         }, 1200);
       });
 
